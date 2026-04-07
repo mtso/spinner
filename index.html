@@ -78,7 +78,7 @@
       min-height: 180px;
       border-radius: var(--radius);
       border: 1px solid var(--border);
-      transition: background 0.2s, color 0.2s;
+      transition: background 0.2s, color 0.2s, justify-content 0s;
       overflow: hidden;
     }
 
@@ -306,6 +306,12 @@ Advancing world</textarea>
       </select>
       <label for="cfgFontCustom" style="margin-top:0.5rem;">Custom family (overrides above)</label>
       <input type="text" id="cfgFontCustom" placeholder="e.g. 'Courier New', monospace" />
+      <label for="cfgAlign" style="margin-top:0.5rem;">Alignment</label>
+      <select id="cfgAlign">
+        <option value="flex-start">Left</option>
+        <option value="center" selected>Center</option>
+        <option value="flex-end">Right</option>
+      </select>
       <label for="cfgFontSize" style="margin-top:0.5rem;">Size</label>
       <div class="interval-row">
         <input type="number" id="cfgFontSize" min="8" max="200" step="2" value="32" />
@@ -357,6 +363,7 @@ Advancing world</textarea>
   const cfgInterval    = document.getElementById('cfgInterval');
   const cfgFont        = document.getElementById('cfgFont');
   const cfgFontCustom  = document.getElementById('cfgFontCustom');
+  const cfgAlign       = document.getElementById('cfgAlign');
   const cfgFontSize    = document.getElementById('cfgFontSize');
   const cfgFgPicker    = document.getElementById('cfgFgPicker');
   const cfgFgHex       = document.getElementById('cfgFgHex');
@@ -390,6 +397,7 @@ Advancing world</textarea>
     const fg = cfgFgHex.value.trim() || '#e6edf3';
     const bg = cfgBgHex.value.trim() || '#0d1117';
     stage.style.background = bg;
+    stage.style.justifyContent = cfgAlign.value;
     spinnerText.style.color = fg;
     spinnerText.style.fontFamily = getFont();
     spinnerText.style.fontSize = getFontSize() + 'px';
@@ -471,6 +479,7 @@ Advancing world</textarea>
   });
 
   cfgInterval.addEventListener('change', restartTimer);
+  cfgAlign.addEventListener('change', applyVisuals);
   cfgFont.addEventListener('change', applyVisuals);
   cfgFontCustom.addEventListener('input', applyVisuals);
   cfgFontSize.addEventListener('input', applyVisuals);
