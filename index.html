@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spinner Character + Verb Tester</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 2rem;
+        min-height: 100vh;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+        background: #111;
+        color: #f3f3f3;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(280px, 420px) 1fr;
+        gap: 2rem;
+        align-items: start;
+      }
+
+      .panel,
+      .viewer {
+        border: 1px solid #3a3a3a;
+        border-radius: 10px;
+        padding: 1rem;
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      h1 {
+        margin-top: 0;
+        font-size: 1.25rem;
+      }
+
+      h2 {
+        font-size: 1rem;
+        margin-bottom: 0.5rem;
+      }
+
+      label {
+        display: block;
+        margin-top: 0.75rem;
+        font-size: 0.9rem;
+      }
+
+      textarea,
+      input,
+      select,
+      button {
+        width: 100%;
+        margin-top: 0.25rem;
+        border-radius: 8px;
+        border: 1px solid #666;
+        background: #181818;
+        color: inherit;
+        font: inherit;
+        padding: 0.5rem 0.6rem;
+      }
+
+      textarea {
+        min-height: 5rem;
+        resize: vertical;
+      }
+
+      .buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+        margin-top: 1rem;
+      }
+
+      .viewer {
+        min-height: 280px;
+        display: grid;
+        place-items: center;
+      }
+
+      .spinner-output {
+        text-align: center;
+        font-size: clamp(1.4rem, 4vw, 2.5rem);
+        line-height: 1.4;
+      }
+
+      .spinner-char {
+        font-size: 1.35em;
+        margin-right: 0.35rem;
+      }
+
+      .hint {
+        margin-top: 0.5rem;
+        font-size: 0.82rem;
+        opacity: 0.8;
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <section class="panel">
+        <h1>Spinner Character + Verb Static Tester</h1>
+
+        <label for="characters">Spinner characters (one per line, ordered)</label>
+        <textarea id="characters">★
+✦
+✧
+·</textarea>
+
+        <label for="phrases">Spinner phrases / verbs (one per line, ordered)</label>
+        <textarea id="phrases">Narrating
+Resolving
+Simulating
+Advancing world</textarea>
+
+        <label for="intervalMs">Interval (milliseconds)</label>
+        <input id="intervalMs" type="number" min="50" step="50" value="500" />
+
+        <label for="fontFamily">Font family</label>
+        <select id="fontFamily">
+          <option value="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">Monospace</option>
+          <option value="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" selected>Sans-serif</option>
+          <option value="serif">Serif</option>
+          <option value="cursive">Cursive</option>
+          <option value="fantasy">Fantasy</option>
+        </select>
+
+        <label for="foreground">Foreground color</label>
+        <input id="foreground" type="color" value="#f3f3f3" />
+
+        <label for="background">Background color</label>
+        <input id="background" type="color" value="#111111" />
+
+        <div class="buttons">
+          <button id="apply">Apply / Restart</button>
+          <button id="reset">Reset to first</button>
+        </div>
+        <p class="hint">Lists can have different lengths. Each list wraps independently.</p>
+      </section>
+
+      <section class="viewer">
+        <div class="spinner-output" id="output">
+          <span class="spinner-char" id="outputChar">★</span>
+          <span id="outputPhrase">Narrating</span>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const charactersInput = document.getElementById('characters');
+      const phrasesInput = document.getElementById('phrases');
+      const intervalInput = document.getElementById('intervalMs');
+      const fontInput = document.getElementById('fontFamily');
+      const foregroundInput = document.getElementById('foreground');
+      const backgroundInput = document.getElementById('background');
+      const applyButton = document.getElementById('apply');
+      const resetButton = document.getElementById('reset');
+      const output = document.getElementById('output');
+      const outputChar = document.getElementById('outputChar');
+      const outputPhrase = document.getElementById('outputPhrase');
+
+      let state = {
+        characters: ['★', '✦', '✧', '·'],
+        phrases: ['Narrating', 'Resolving', 'Simulating', 'Advancing world'],
+        intervalMs: 500,
+        charIndex: 0,
+        phraseIndex: 0,
+        timer: null,
+      };
+
+      function parseLines(text, fallback) {
+        const items = text
+          .split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0);
+        return items.length > 0 ? items : fallback;
+      }
+
+      function renderCurrent() {
+        const currentChar = state.characters[state.charIndex % state.characters.length];
+        const currentPhrase = state.phrases[state.phraseIndex % state.phrases.length];
+        outputChar.textContent = currentChar;
+        outputPhrase.textContent = currentPhrase;
+      }
+
+      function tick() {
+        state.charIndex = (state.charIndex + 1) % state.characters.length;
+        state.phraseIndex = (state.phraseIndex + 1) % state.phrases.length;
+        renderCurrent();
+      }
+
+      function applyConfig({ preserveIndex = false } = {}) {
+        const nextCharacters = parseLines(charactersInput.value, ['★']);
+        const nextPhrases = parseLines(phrasesInput.value, ['Working']);
+        const parsedInterval = Number.parseInt(intervalInput.value, 10);
+        const nextInterval = Number.isFinite(parsedInterval) && parsedInterval >= 50 ? parsedInterval : 500;
+
+        state.characters = nextCharacters;
+        state.phrases = nextPhrases;
+        state.intervalMs = nextInterval;
+
+        if (!preserveIndex) {
+          state.charIndex = 0;
+          state.phraseIndex = 0;
+        } else {
+          state.charIndex %= state.characters.length;
+          state.phraseIndex %= state.phrases.length;
+        }
+
+        document.body.style.backgroundColor = backgroundInput.value;
+        document.body.style.color = foregroundInput.value;
+        output.style.fontFamily = fontInput.value;
+
+        renderCurrent();
+
+        if (state.timer) {
+          window.clearInterval(state.timer);
+        }
+        state.timer = window.setInterval(tick, state.intervalMs);
+      }
+
+      applyButton.addEventListener('click', () => applyConfig());
+
+      resetButton.addEventListener('click', () => {
+        state.charIndex = 0;
+        state.phraseIndex = 0;
+        renderCurrent();
+      });
+
+      foregroundInput.addEventListener('input', () => {
+        document.body.style.color = foregroundInput.value;
+      });
+
+      backgroundInput.addEventListener('input', () => {
+        document.body.style.backgroundColor = backgroundInput.value;
+      });
+
+      fontInput.addEventListener('change', () => {
+        output.style.fontFamily = fontInput.value;
+      });
+
+      intervalInput.addEventListener('change', () => applyConfig({ preserveIndex: true }));
+
+      applyConfig();
+    </script>
+  </body>
+</html>
