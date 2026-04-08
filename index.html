@@ -374,7 +374,6 @@ Advancing world</textarea>
   function parseLines(textarea) {
     return textarea.value
       .split('\n')
-      .map(s => s.trim())
       .filter(s => s.length > 0);
   }
 
